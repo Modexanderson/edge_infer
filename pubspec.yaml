@@ -1,0 +1,36 @@
+name: edge_infer
+description: "On-device ML inference for Flutter behind one API: TensorFlow Lite and ONNX on Android, TensorFlow Lite and Core ML on iOS."
+version: 0.0.1
+homepage: https://github.com/modexanderson/edge_infer
+repository: https://github.com/modexanderson/edge_infer
+issue_tracker: https://github.com/modexanderson/edge_infer/issues
+
+topics:
+  - machine-learning
+  - inference
+  - tflite
+  - onnx
+  - coreml
+
+environment:
+  sdk: ^3.10.7
+  flutter: '>=3.38.7'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  plugin_platform_interface: ^2.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.artisanstudio.edge_infer
+        pluginClass: EdgeInferPlugin
+      ios:
+        pluginClass: EdgeInferPlugin

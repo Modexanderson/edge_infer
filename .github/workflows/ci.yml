@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: Dart (Flutter ${{ matrix.flutter }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The minimum version in pubspec.yaml, and the current stable.
+        flutter: ["3.38.7", "stable"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ matrix.flutter == 'stable' && '' || matrix.flutter }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test --coverage
+      - run: flutter pub get
+        working-directory: example
+      - run: flutter analyze
+        working-directory: example
+      - run: flutter test
+        working-directory: example
+
+  android:
+    name: Android build and Kotlin tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter build apk --debug
+        working-directory: example
+      - run: ./gradlew :edge_infer:testDebugUnitTest --console=plain
+        working-directory: example/android
+
+  ios:
+    name: iOS build and XCTest
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+        working-directory: example
+      - name: Generate iOS build config (creates Podfile if missing)
+        run: flutter build ios --config-only --no-codesign
+        working-directory: example
+      - run: pod install
+        working-directory: example/ios
+      - name: Run XCTest suite on iOS Simulator
+        working-directory: example/ios
+        run: |
+          # Use whichever iPhone simulator this runner has: a hardcoded
+          # model name breaks when GitHub updates the Xcode image.
+          DEVICE_ID=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries[] | select(.key | test("iOS")) | .value[]
+             | select(.name | test("^iPhone"))][0].udid')
+          echo "Using simulator: $DEVICE_ID"
+          xcodebuild test \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -only-testing:RunnerTests
