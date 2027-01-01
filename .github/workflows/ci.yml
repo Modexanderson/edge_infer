@@ -24,9 +24,13 @@ jobs:
           # The minimum version in pubspec.yaml.
           - label: "3.38.7"
             flutter-version: "3.38.7"
-          # An empty version means the latest release on the channel.
+            analyze-flags: --fatal-infos
+          # An empty version means the latest release on the channel. New releases
+          # deprecate APIs whose replacements the minimum version lacks, so only
+          # errors and warnings fail here.
           - label: stable
             flutter-version: ""
+            analyze-flags: --no-fatal-infos
     steps:
       - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
@@ -35,11 +39,11 @@ jobs:
           flutter-version: ${{ matrix.flutter-version }}
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze ${{ matrix.analyze-flags }}
       - run: flutter test --coverage
       - run: flutter pub get
         working-directory: example
-      - run: flutter analyze
+      - run: flutter analyze ${{ matrix.analyze-flags }}
         working-directory: example
       - run: flutter test
         working-directory: example
