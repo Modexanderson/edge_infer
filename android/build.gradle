@@ -1,0 +1,62 @@
+// This script declares no Android or Kotlin plugin versions, so the plugin
+// builds with whatever versions the app uses. It is Groovy rather than Kotlin
+// for the same reason: a .kts script is compiled against one version of the
+// Android plugin and breaks with others.
+
+group = "com.artisanstudio.edge_infer"
+version = "1.0-SNAPSHOT"
+
+apply plugin: "com.android.library"
+
+// AGP 9 can compile Kotlin itself, and newer Flutter versions apply the Kotlin
+// plugin for us. Apply it here only when neither has happened.
+if (extensions.findByName("kotlin") == null) {
+    apply plugin: "org.jetbrains.kotlin.android"
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+android {
+    namespace = "com.artisanstudio.edge_infer"
+
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdk = 24
+    }
+
+    testOptions {
+        unitTests.all {
+            useJUnitPlatform()
+            outputs.upToDateWhen { false }
+            testLogging {
+                events "passed", "skipped", "failed", "standardOut", "standardError"
+                showStandardStreams = true
+            }
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+dependencies {
+    // LiteRT is the current name of TensorFlow Lite. The 2.x releases need
+    // Kotlin 2.3 or later in the app and add Guava and coroutines to it. We only
+    // use the Interpreter, which 1.4 has without either.
+    implementation("com.google.ai.edge.litert:litert:1.4.2")
+
+    testImplementation("org.jetbrains.kotlin:kotlin-test")
+    testImplementation("org.mockito:mockito-core:5.0.0")
+}

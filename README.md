@@ -5,8 +5,8 @@ On-device ML inference for Flutter behind one API.
 [![CI](https://github.com/modexanderson/edge_infer/actions/workflows/ci.yml/badge.svg)](https://github.com/modexanderson/edge_infer/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-> **Status: early development.** The Dart API below exists and is tested, but no
-> native runtime is connected yet, so loading a model fails with an
+> **Status: early development.** TensorFlow Lite models run on Android. Other
+> formats, and iOS, are not connected yet: loading a model there fails with an
 > `unsupportedFormat` error. Nothing is published to pub.dev.
 
 ## API
@@ -50,11 +50,14 @@ final results = await model.predictAll({
 
 `EdgeModel.supportedFormats()` tells you what the current platform can run.
 
+Models load and run on background threads, one thread per model, so they do not
+block the UI. Quantized models take and return their raw integer values.
+
 ## Runtimes
 
 | Model format | Android | iOS     |
 | ------------ | ------- | ------- |
-| `.tflite`    | planned | planned |
+| `.tflite`    | LiteRT 1.4 | planned |
 | `.onnx`      | planned | not planned for 1.0 |
 | Core ML      | n/a     | planned |
 
@@ -75,6 +78,15 @@ flutter test
 cd example && flutter build apk --debug
 cd android && ./gradlew :edge_infer:testDebugUnitTest
 ```
+
+The integration tests run real models, so they need a device or emulator:
+
+```sh
+cd example && flutter test integration_test
+```
+
+`example/integration_test/make_models.py` builds those models and prints the
+results TensorFlow gives for them.
 
 The iOS tests need macOS. CI runs them on a simulator for every push.
 
