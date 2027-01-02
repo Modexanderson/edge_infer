@@ -6,18 +6,14 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
 
-/** EdgeInferPlugin */
+/** Handles the `edge_infer` channel. `MethodChannelEdgeInfer` in Dart documents its methods. */
 class EdgeInferPlugin :
     FlutterPlugin,
     MethodCallHandler {
-    // The MethodChannel that will the communication between Flutter and native Android
-    //
-    // This local reference serves to register the plugin with the Flutter Engine and unregister it
-    // when the Flutter Engine is detached from the Activity
     private lateinit var channel: MethodChannel
 
-    override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
-        channel = MethodChannel(flutterPluginBinding.binaryMessenger, "edge_infer")
+    override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        channel = MethodChannel(binding.binaryMessenger, "edge_infer")
         channel.setMethodCallHandler(this)
     }
 
@@ -25,10 +21,14 @@ class EdgeInferPlugin :
         call: MethodCall,
         result: Result
     ) {
-        if (call.method == "getPlatformVersion") {
-            result.success("Android ${android.os.Build.VERSION.RELEASE}")
-        } else {
-            result.notImplemented()
+        when (call.method) {
+            // No runtimes yet.
+            "supportedFormats" -> result.success(emptyList<String>())
+            "loadModel" -> {
+                val format = call.argument<String>("format")
+                result.error("unsupportedFormat", "No runtime for $format models on Android.", null)
+            }
+            else -> result.notImplemented()
         }
     }
 
